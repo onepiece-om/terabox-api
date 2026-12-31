@@ -3,6 +3,14 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.4] - 2026-12-31
+
+### Fixed
+
+- A `not found` errno on one `share/list` id spelling or mirror no longer ends
+  resolution. The unprefixed id is tried first, then the other forms and
+  strategies. The final error reports `step` and `errnos`.
+
 ## [2.0.2] - 2026-09-20
 
 ### Fixed

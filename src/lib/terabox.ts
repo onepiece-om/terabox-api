@@ -251,15 +251,30 @@ async function callList(
   const origins = [context.origin, ...MIRROR_ORIGINS.filter((o) => o !== context.origin)];
   const ids = shareIdVariants(context.shareId);
   let lastError: ApiError | null = null;
+  // "Not found" can just mean the wrong id spelling or mirror, so it is only
+  // reported once nothing else explains the failure.
+  const notFoundErrnos = new Set<number>();
+  let notFoundCount = 0;
+  const failure = () =>
+    lastError ??
+    (notFoundCount > 0
+      ? new ApiError(ErrorCode.NOT_FOUND, "TeraBox reported no share for this link.", 404, {
+          step: "share_list",
+          errnos: [...notFoundErrnos],
+        })
+      : null);
 
   const effectiveContext: ShareContext = options.anonymous
     ? { ...context, jsToken: "", record: { shareNumericId: "", uk: "", sign: "", timestamp: "" } }
     : context;
 
   for (const origin of origins) {
+    // Two origins agreeing on every spelling is enough; don't burn the budget.
+    if (notFoundCount >= ids.length * 2) break;
+
     for (const id of ids) {
       if (!budget.canAfford()) {
-        throw lastError ?? ApiError.budgetExhausted();
+        throw failure() ?? ApiError.budgetExhausted();
       }
 
       const params = listParams(effectiveContext, id, options.dir);
@@ -277,13 +292,14 @@ async function callList(
       }
 
       if (data.errno) {
-        lastError = fromTeraboxErrno(data.errno, data.errmsg);
-        // A password gate or a missing share is final — no mirror will differ.
-        if (
-          lastError.code === ErrorCode.PASSWORD_REQUIRED ||
-          lastError.code === ErrorCode.NOT_FOUND
-        ) {
-          throw lastError;
+        const error = fromTeraboxErrno(data.errno, data.errmsg);
+        // A password gate is final — no mirror will differ.
+        if (error.code === ErrorCode.PASSWORD_REQUIRED) throw error;
+        if (error.code === ErrorCode.NOT_FOUND) {
+          notFoundErrnos.add(data.errno);
+          notFoundCount += 1;
+        } else {
+          lastError = error;
         }
         continue;
       }
@@ -309,7 +325,7 @@ async function callList(
     }
   }
 
-  throw lastError ?? ApiError.upstream("TeraBox returned no usable listing.");
+  throw failure() ?? ApiError.upstream("TeraBox returned no usable listing.");
 }
 
 /**
@@ -751,6 +767,7 @@ export async function resolveShare(
   const usable = context.jsToken ? strategies : strategies.filter((s) => s.name !== "signed");
 
   let lastError: ApiError | null = null;
+  let missing: ApiError | null = null;
 
   for (const strategy of usable) {
     if (!budget.canAfford()) break;
@@ -803,10 +820,13 @@ export async function resolveShare(
       return hasSignature(share) ? share : await hydrateShare(share, effectiveCookie, budget);
     } catch (err) {
       const apiError = err instanceof ApiError ? err : ApiError.upstream(String(err));
-      // A password gate or a deleted share won't be fixed by another strategy.
+      if (apiError.code === ErrorCode.NOT_FOUND) {
+        missing = apiError;
+        continue;
+      }
+      // A password gate won't be fixed by another strategy.
       if (
         apiError.code === ErrorCode.PASSWORD_REQUIRED ||
-        apiError.code === ErrorCode.NOT_FOUND ||
         apiError.code === ErrorCode.BUDGET_EXHAUSTED
       ) {
         throw apiError;
@@ -815,6 +835,9 @@ export async function resolveShare(
     }
   }
 
+  // An actionable failure (CAPTCHA, dead cookie) beats "not found".
+  const actionable: string[] = [ErrorCode.VERIFICATION_REQUIRED, ErrorCode.COOKIE_INVALID];
+  if (missing && !(lastError && actionable.includes(lastError.code))) throw missing;
   if (lastError) throw lastError;
   if (!context.jsToken) {
     throw ApiError.cookieInvalid(
@@ -948,7 +971,9 @@ export async function freshDownloadLink(
     }
   }
 
-  throw lastError ?? ApiError.upstreamUnexpected("TeraBox returned no download link for this file.");
+  throw (
+    lastError ?? ApiError.upstreamUnexpected("TeraBox returned no download link for this file.")
+  );
 }
 
 /**

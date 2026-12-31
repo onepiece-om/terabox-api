@@ -131,7 +131,7 @@ export function openApiSpec(origin: string): Record<string, unknown> {
     openapi: "3.1.0",
     info: {
       title: "TeraBox API",
-      version: "2.0.3",
+      version: "2.0.4",
       description:
         "Resolves public TeraBox share links into file metadata, direct downloads and HLS streams. Self-hosted on Cloudflare Workers.",
       license: { name: "MIT", identifier: "MIT" },

@@ -78,7 +78,7 @@ export function landingPage(origin: string, authRequired: boolean): string {
 </head>
 <body>
 <main>
-  <span class="badge">v2.0.3</span>
+  <span class="badge">v2.0.4</span>
   <h1>TeraBox API</h1>
   <p class="lede">
     Turns a public TeraBox share link into file metadata, a direct download,

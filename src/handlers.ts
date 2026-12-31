@@ -553,7 +553,7 @@ export function handleHealth(ctx: RequestContext): Response {
 
   return jsonResponse({
     status: "ok",
-    version: "2.0.3",
+    version: "2.0.4",
     timestamp: new Date().toISOString(),
     config: {
       cookies_configured: pool.length,

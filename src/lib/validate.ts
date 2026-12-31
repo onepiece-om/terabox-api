@@ -140,10 +140,10 @@ export function extractShareId(url: URL): string | null {
   return token.startsWith("1") ? token : `1${token}`;
 }
 
-/** Both forms of the share id, canonical first. */
+/** Both forms of the share id. `share/list` is documented with the unprefixed one first. */
 export function shareIdVariants(shareId: string): string[] {
   const stripped = shareId.startsWith("1") ? shareId.slice(1) : shareId;
-  return stripped === shareId ? [shareId] : [shareId, stripped];
+  return stripped === shareId ? [shareId] : [stripped, shareId];
 }
 
 /** Share passwords are short codes; reject anything else early. */

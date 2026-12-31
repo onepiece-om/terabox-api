@@ -1,6 +1,6 @@
 {
   "name": "terabox-api",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "A self-hosted Cloudflare Worker that resolves public TeraBox share links into file metadata, direct downloads, and HLS streams.",
   "license": "MIT",
   "repository": {
@@ -26,6 +26,7 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "tail": "wrangler tail",
+    "test": "node --test test/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",

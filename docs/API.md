@@ -234,7 +234,7 @@ Liveness and configuration summary. Always public, even with `API_KEY` set.
 ```json
 {
   "status": "ok",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "timestamp": "2026-09-20T12:00:00.000Z",
   "config": {
     "cookies_configured": 1,
